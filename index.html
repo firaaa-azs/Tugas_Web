@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portofolio Machine Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Space Grotesk"', 'sans-serif'] },
+      colors: { ink: '#14213D', mist: '#EEF2F7', sea: '#0F766E', sun: '#F59E0B' }
+    } } }
+  </script>
+</head>
+<body class="bg-mist text-ink font-sans antialiased">
+
+<header class="bg-ink text-white">
+  <div class="max-w-5xl mx-auto px-6 py-16">
+    <p class="text-sun font-medium mb-3">Portofolio Machine Learning</p>
+    <h1 class="text-4xl md:text-6xl font-bold leading-tight max-w-3xl">Shafira Azis: model regresi yang bisa langsung dicoba</h1>
+    <p class="mt-5 text-slate-300 max-w-xl">Mahasiswa Teknik Informatika, Universitas Muhammadiyah Maluku Utara. Setiap proyek di bawah punya data, metrik, dan form prediksi yang bisa dipakai langsung.</p>
+    <div class="mt-8 flex gap-3 text-sm">
+      <a href="https://github.com/usernamekamu" class="bg-sun text-ink font-medium px-5 py-2.5 rounded hover:bg-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">GitHub</a>
+      <a href="#slr" class="border border-slate-500 px-5 py-2.5 rounded hover:border-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Lihat proyek</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-6 py-14 space-y-16">
+
+  {% macro proyek(id, judul, deskripsi, ctx) %}
+  <section id="{{ id }}" class="bg-white rounded-lg p-6 md:p-8 border border-slate-200">
+    <h2 class="text-2xl font-bold">{{ judul }}</h2>
+    <p class="mt-2 text-slate-600 max-w-2xl">{{ deskripsi }}</p>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+      <div class="bg-mist rounded p-4"><p class="text-sm text-slate-500">R²</p><p class="text-2xl font-bold">{{ ctx.metrik.r2 }}</p></div>
+      <div class="bg-mist rounded p-4"><p class="text-sm text-slate-500">MAE</p><p class="text-2xl font-bold">{{ ctx.metrik.mae }}</p></div>
+      <div class="bg-mist rounded p-4"><p class="text-sm text-slate-500">RMSE</p><p class="text-2xl font-bold">{{ ctx.metrik.rmse }}</p></div>
+      <div class="bg-mist rounded p-4"><p class="text-sm text-slate-500">Intercept</p><p class="text-2xl font-bold">{{ ctx.metrik.intercept }}</p></div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-8">
+      <div><canvas id="chart-{{ id }}" height="220"></canvas></div>
+      <div>
+        <h3 class="font-bold mb-3">Coba prediksi {{ ctx.target }}</h3>
+        <div class="space-y-3" id="form-{{ id }}">
+          {% for f in ctx.fitur %}
+          <label class="block text-sm">{{ f }}
+            <input type="number" step="any" name="{{ f }}" class="mt-1 w-full border border-slate-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sea">
+          </label>
+          {% endfor %}
+          <button onclick="prediksi('{{ id }}')" class="bg-sea text-white font-medium px-5 py-2.5 rounded hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink">Hitung prediksi</button>
+          <p id="hasil-{{ id }}" class="text-lg font-bold min-h-[1.75rem]" aria-live="polite"></p>
+        </div>
+        <p class="mt-4 text-sm text-slate-500">Koefisien: {% for f, c in ctx.metrik.koef.items() %}{{ f }} = {{ c }}{{ ", " if not loop.last }}{% endfor %}</p>
+      </div>
+    </div>
+  </section>
+  {% endmacro %}
+
+  {{ proyek('slr', 'Simple Linear Regression: jam belajar dan nilai ujian', 'Satu variabel X memprediksi Y. Ganti dengan kasus dan dataset asli kamu.', slr) }}
+  {{ proyek('mlr', 'Multiple Linear Regression: harga rumah', 'Beberapa variabel X memprediksi Y. Ganti dengan kasus yang berbeda dari SLR.', mlr) }}
+
+</main>
+
+<footer class="text-center text-sm text-slate-500 pb-10">&copy; 2026 Shafira Azis</footer>
+
+<script>
+const warna = { sea: '#0F766E', sun: '#F59E0B', ink: '#14213D' };
+
+new Chart(document.getElementById('chart-slr'), {
+  data: { datasets: [
+    { type: 'scatter', label: 'Data', data: {{ slr_titik | tojson }}, backgroundColor: warna.sea },
+    { type: 'line', label: 'Garis regresi', data: {{ slr_garis | tojson }}, borderColor: warna.sun, borderWidth: 3, pointRadius: 0 }
+  ]},
+  options: { scales: { x: { type: 'linear', title: { display: true, text: '{{ slr.fitur[0] }}' } },
+                       y: { title: { display: true, text: '{{ slr.target }}' } } } }
+});
+
+new Chart(document.getElementById('chart-mlr'), {
+  data: { datasets: [
+    { type: 'scatter', label: 'Aktual vs prediksi', data: {{ mlr_titik | tojson }}, backgroundColor: warna.sea }
+  ]},
+  options: { scales: { x: { title: { display: true, text: 'Nilai aktual' } },
+                       y: { title: { display: true, text: 'Nilai prediksi' } } } }
+});
+
+async function prediksi(id) {
+  const body = {};
+  document.querySelectorAll('#form-' + id + ' input').forEach(i => body[i.name] = i.value);
+  const out = document.getElementById('hasil-' + id);
+  try {
+    const r = await fetch('/api/predict/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    out.textContent = r.ok ? 'Hasil prediksi: ' + d.hasil : d.error;
+  } catch (e) { out.textContent = 'Gagal menghubungi server. Coba lagi.'; }
+}
+</script>
+</body>
+</html>
